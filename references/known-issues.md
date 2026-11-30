@@ -11,6 +11,10 @@ Generic pitfalls found while building sites by code. Some may be fixed in newer 
 - A column directly inside another column is not rendered: wrap it in a nested row.
 - Widget ids must be unique per HTML page: header, footer, blocks and page are rendered together, so prefix seeds per
   design (`hdr-`, `ftr-`, `home-`).
+- Inside one design every seed must be unique too. Two widgets with the same seed get the same wid: the page renders,
+  but when the user clicks Save in the editor one widget overwrites the other and disappears. Watch helpers that
+  derive child seeds (`<seed>-c`, `<seed>-b`) and loop seeds (`row-a`, `row-b`) colliding with hand-picked ones.
+  The kit's save functions refuse to save a design with duplicate wids.
 - Saving a structure by code does not create CSS: run `noahs.sh css …` (or open the editor and Save).
 - After installing a module that adds widget options (Webform, Commerce, Pro) or updating Noahs, regenerate defaults.
 - Run `drush updb` after updating Noahs (e.g. the menu link field `noahs_megamenu_block` comes from an update hook).

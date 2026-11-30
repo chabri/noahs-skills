@@ -80,6 +80,20 @@ function noahs_wid(string $seed): string {
   return 'n' . substr(md5($seed), 0, 9);
 }
 
+/**
+ * Fails when two widgets of one design share a wid (same seed). The editor indexes widgets by wid: on Save one
+ * overwrites the other and it disappears (e.g. a row seeded "home-demos-b" and a button seeded "home-demos-b").
+ * Typical trap: a section helper that names its column "<seed>-c" plus a hand-made column with that same seed.
+ */
+function noahs_assert_unique_wids(array $sections, string $label): void {
+  $ids = [];
+  array_walk_recursive($sections, function ($v, $k) use (&$ids) { if ($k === 'wid' && is_string($v)) $ids[] = $v; });
+  $dup = array_keys(array_filter(array_count_values($ids), fn($c) => $c > 1));
+  if ($dup) {
+    throw new \RuntimeException("Duplicate wid in $label: " . implode(', ', $dup) . ' (two widgets with the same seed)');
+  }
+}
+
 /** A widget: real defaults + dotted-path overrides. */
 function noahs_widget(string $type, string $seed, array $set = [], array $unset = []): array {
   $defaults = noahs_defaults();
@@ -242,6 +256,7 @@ function noahs_ensure_node(string $alias, string $title, string $type = 'page', 
 
 /** Saves a structure for an entity (node, block_content, taxonomy_term, commerce_product), like the editor (no CSS). */
 function noahs_save_page(string $entity_type, string|int $id, array $sections, string $langcode = 'en'): void {
+  noahs_assert_unique_wids($sections, "$entity_type $id ($langcode)");
   $id = (string) $id;
   $db = \Drupal::database();
   $row = ['settings' => json_encode($sections, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 'modified_date' => time()];
@@ -275,6 +290,7 @@ function noahs_delete_page(string $entity_type, string|int $id): void {
  * "block_content:<uuid>" in a theme region, or reference it from a menu link (field noahs_megamenu_block).
  */
 function noahs_save_block(string $info, array $sections, string $langcode = 'en') {
+  noahs_assert_unique_wids($sections, "block $info");
   $storage = \Drupal::entityTypeManager()->getStorage('block_content');
   $found = $storage->loadByProperties(['info' => $info, 'type' => 'noahs_block_html']);
   $block = $found ? reset($found) : $storage->create(['type' => 'noahs_block_html', 'info' => $info, 'reusable' => TRUE, 'langcode' => $langcode]);
@@ -296,6 +312,7 @@ function noahs_save_block(string $info, array $sections, string $langcode = 'en'
  *   ['class' => ['header_layout' => 'header_sticky'], 'hide_on_scroll_down' => 'on', 'css' => [...]]. NULL keeps the current ones.
  */
 function noahs_save_theme(string $type, array $sections, ?array $page_settings = NULL, string $langcode = 'en'): void {
+  noahs_assert_unique_wids($sections, "theme $type");
   $db = \Drupal::database();
   $row = ['entity_type' => 'pro_theme', 'settings' => json_encode($sections, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 'modified_date' => (string) time()];
   if ($page_settings !== NULL) {
@@ -354,6 +371,7 @@ function noahs_theme_conditions_delete(string $type): void {
  * CSS: `noahs.sh css pro_display <entity_type>:<bundle>:<view_mode>`. The view mode must exist.
  */
 function noahs_save_design(string $entity_type, string $bundle, string $view_mode, array $sections, string $langcode = 'en'): int {
+  noahs_assert_unique_wids($sections, "design $entity_type.$bundle.$view_mode");
   $db = \Drupal::database();
   $now = date('c');
   $json = json_encode($sections, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

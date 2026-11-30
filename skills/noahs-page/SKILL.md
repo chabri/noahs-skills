@@ -20,6 +20,8 @@ Settings and Global styles should already be applied (pages inherit fonts, color
 - **No custom CSS**: only widget controls (normal/hover, desktop/tablet/mobile). Never fill `custom_css`.
 - **FREE widgets only** unless `noahs.sh env` says `"pro": true`. Wrap Pro-only additions in `if (noahs_is_pro())`
   when a script must work on both.
+- **Unique seeds per design**: two widgets with the same seed share a wid and one is lost when the user saves in the
+  editor. Use distinct suffixes (`-btn`, `-row-a`, `-card`) and never reuse a helper's derived seed (`<seed>-c`).
 - Every visible text is set explicitly (defaults contain lorem ipsum). Content in English unless asked otherwise.
 - Field paths come from `work/defaults.json` — look a widget up before using it:
   `python3 -c "import json;d=json.load(open('noahs-build/kit/work/defaults.json'));print(json.dumps(d['noahs_button'],indent=1))" | head -80`
